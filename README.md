@@ -11,6 +11,8 @@ IEEE conference paper draft (IEEEtran, targeting IEEE/ASME AIM) on model-based f
 
 ## Build
 
+`IEEEtran.cls` (v1.8b) and `IEEEtran.bst` are included, so a plain TeX Live install is enough.
+
 ```
 pdflatex main && bibtex main && pdflatex main && pdflatex main
 ```
