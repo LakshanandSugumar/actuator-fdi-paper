@@ -153,10 +153,22 @@ industrial drives \cite{akrad2011fault,bourogaoui2016speed}, often by comparing
 the encoder with a sensorless estimate based on back-EMF
 \cite{chen2003extended,matsui1996sensorless}. Open-phase faults and
 fault-tolerant topologies are reviewed in \cite{welchko2004fault}.
-\TBD{Add 3--5 recent (2022--2026) papers on actuator-level FDI and
-fault-tolerant control for legged or humanoid robots from IEEE Xplore, and
-position the gap: joint-level isolation of sensor versus mechanical faults
-using only FOC signals.}
+
+\textbf{Joint failures in legged robots.} Recent legged-robot work treats
+actuator faults at the level of the whole robot. Learned fault-tolerant
+locomotion policies infer partial or complete motor failures implicitly and
+adapt the gait \cite{luo2023ftnet,zhang2025ftcpg}; Liu \emph{et al.} detect
+which joints have lost part of their torque-tracking ability with a learned
+detector and adapt the controller accordingly \cite{liu2025faultjoint}; and
+data-driven classifiers have been trained on multi-sensor actuator data with
+few fault examples \cite{ma2022fdgan}. These methods are learned from data or simulation of
+the specific robot and identify \emph{that} a joint is degraded, not
+\emph{why}. At the drive level, Fan \emph{et al.} show that the servo motor's
+built-in encoder alone carries enough information to detect gear tooth faults
+\cite{fan2024gearencoder}, which presumes a healthy encoder. The gap
+we address sits between these lines: isolating a position sensor fault from a
+mechanical fault at a single joint, model-based and without training data,
+using only signals already present in the FOC loop.
 
 % =====================================================================
 \section{System Model}
