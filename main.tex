@@ -69,7 +69,7 @@ Monte Carlo fault trials, and one hour of normal motion, the scheme isolated
 check, which also raised false alarms in \SI{22}{\percent} of normal runs.
 The same logic, compiled from the actuator's embedded firmware and run in
 the loop with a simulated drive, isolated \FILCORRECT{} of \FILTRIALS{} injected
-faults with no false alarms in \FILHOURS{}~h of normal motion. Hardware
+faults, with \FILFASHORT{} in \FILHOURS{}~h of normal motion. Hardware
 validation is the next step.
 \end{abstract}
 
@@ -614,11 +614,11 @@ Work & Robot, method & Delay [ms] & Detected & False al. \\
 \cite{zhang2020disturbance} & 3-joint arm, MO & 64--96 & 50/50 & n/r \\
 \cite{ye2025momentumnet} & 6-DoF arm, MO + NN & 12.2 & 93.7\,\% & 2 \\
 \cite{czubenko2021simple} & 6-DoF cobot, LSTM & $\geq$42$^a$ & 327/390 & 52 \\
-This work (FIL) & 1 joint, $r_v$ + $r_m$ & \FILCOLLLAT{} & \FILCOLLDET{} & 0 \\
+This work (FIL) & 1 joint, $r_v$ + $r_m$ & \FILCOLLLAT{} & \FILCOLLDET{} & \FILFA{}$^b$ \\
 \bottomrule
 \end{tabular}\\[2pt]
 \footnotesize MO: momentum observer; n/r: not reported. $^a$one sample
-period of the \SI{24}{\hertz} logger.
+period of the \SI{24}{\hertz} logger. $^b$in \FILHOURS{}~h of normal motion.
 \end{table}
 
 % =====================================================================
@@ -667,7 +667,7 @@ the scheme isolated 299 of 300 injected faults, raised no false alarms in an
 hour of normal motion, detected encoder faults within \SI{0.51}{\milli\second},
 and detected collisions about three times faster than a following-error check.
 Running the unchanged embedded firmware in the loop, the logic isolated
-\FILCORRECT{} of \FILTRIALS{} injected faults without false alarms. For robots
+\FILCORRECT{} of \FILTRIALS{} injected faults, with \FILFASHORT{} in \FILHOURS{}~h of normal motion. For robots
 that work next to people, this lets each joint choose between compliance and a
 torque-free safe state for the right reason. Next steps are the hardware
 campaign and encoder-fault-tolerant control, so that a joint can keep working
