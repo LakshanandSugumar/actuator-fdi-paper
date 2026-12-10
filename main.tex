@@ -26,12 +26,6 @@
 % ---------- firmware-in-the-loop numbers (generated: fil_macros.tex) ----------
 \input{fil_macros.tex}
 
-% ---------- drafting helpers (delete before submission) ----------
-\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
-\newcommand{\NOTE}[1]{\textcolor{blue}{[Note: #1]}}
-\newcommand{\FIGPH}[2]{%
-  \fbox{\parbox[c][#1][c]{0.94\linewidth}{\centering\small\ttfamily #2}}}
-
 \begin{document}
 
 \title{Sensor Fault or Collision? Isolating Joint Actuator Faults So
@@ -259,8 +253,10 @@ detection until motion starts (\cref{sec:sim}).
 Following \cite{deluca2003actuator}, define the momentum $\rho = J\dot q$ and
 the residual
 \begin{equation}
-  r_m(t) = K\!\left[\rho(t) - \!\int_0^t\!\big(\tau_m - \hat\tau_f(\dot q)
-   - \tau_g(q) + r_m\big)\,ds - \rho(0)\right], \label{eq:mo}
+  \begin{split}
+  r_m(t) = K\Big[&\rho(t) - \rho(0)\\
+   &- \int_0^t\big(\tau_m - \hat\tau_f(\dot q) - \tau_g(q) + r_m\big)\,ds\Big],
+  \end{split} \label{eq:mo}
 \end{equation}
 with gain $K>0$. Substituting \cref{eq:mech} gives
 $\dot r_m = K(\tau_\mathrm{ext} - r_m)$, so $r_m$ is a first-order
