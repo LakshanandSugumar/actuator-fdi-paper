@@ -1,0 +1,271 @@
+{
+ "campaign": "20261207_193035_sil",
+ "plan": "sil",
+ "firmware_in_the_loop": true,
+ "thresholds": {
+  "c0": 0.8975,
+  "c1": 0.0016,
+  "c2": 0.8,
+  "thr_m": 0.023125,
+  "nd_v": 5,
+  "nd_m": 2,
+  "res_bw_hz": 150.0
+ },
+ "calibration": {
+  "seconds": 180.0,
+  "rv_excess_max": 0.718,
+  "rm_abs_max": 0.0185,
+  "fdi_cycles_max": 0
+ },
+ "n_trials": 190,
+ "isolation_trials": 160,
+ "isolation_correct": 160,
+ "collision_split_speed": 8.035822420638102,
+ "rows": [
+  {
+   "fault": "Encoder unplug",
+   "kinds": [
+    "enc_unplug"
+   ],
+   "trials": 20,
+   "latency_median_ms": 0.55,
+   "latency_max_ms": 1.0,
+   "latency_p95_ms": 1.0,
+   "latency_n": 20,
+   "class_latency_median_ms": 0.55,
+   "class_latency_max_ms": 1.0,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 0,
+   "first_sensor": 20,
+   "speed_range": [
+    8.297575748883268,
+    23.26357887013552
+   ]
+  },
+  {
+   "fault": "Encoder error flag",
+   "kinds": [
+    "enc_flag"
+   ],
+   "trials": 20,
+   "latency_median_ms": 0.0,
+   "latency_max_ms": 0.0,
+   "latency_p95_ms": 0.0,
+   "latency_n": 20,
+   "class_latency_median_ms": 0.0,
+   "class_latency_max_ms": 0.0,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 0,
+   "first_sensor": 20,
+   "speed_range": [
+    8.019584403767047,
+    23.727734076184827
+   ]
+  },
+  {
+   "fault": "Magnet shift",
+   "kinds": [
+    "enc_offset"
+   ],
+   "trials": 20,
+   "latency_median_ms": 0.25,
+   "latency_max_ms": 0.45000000000000007,
+   "latency_p95_ms": 0.45000000000000007,
+   "latency_n": 20,
+   "class_latency_median_ms": 9.55,
+   "class_latency_max_ms": 9.950000000000001,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 20,
+   "first_sensor": 0,
+   "speed_range": [
+    9.5351526022672,
+    24.793005103072566
+   ]
+  },
+  {
+   "fault": "Injected freeze",
+   "kinds": [
+    "enc_freeze"
+   ],
+   "trials": 20,
+   "latency_median_ms": 0.45000000000000007,
+   "latency_max_ms": 0.45000000000000007,
+   "latency_p95_ms": 0.45000000000000007,
+   "latency_n": 20,
+   "class_latency_median_ms": 10.05,
+   "class_latency_max_ms": 11.950000000000001,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 20,
+   "first_sensor": 0,
+   "speed_range": [
+    8.58559429955732,
+    24.5326531561019
+   ]
+  },
+  {
+   "fault": "Phase open (EN pin)",
+   "kinds": [
+    "phase_open"
+   ],
+   "trials": 20,
+   "latency_median_ms": 2.2750000000000004,
+   "latency_max_ms": 7.050000000000001,
+   "latency_p95_ms": 6.147500000000001,
+   "latency_n": 20,
+   "class_latency_median_ms": 11.225000000000001,
+   "class_latency_max_ms": 16.0,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 20,
+   "first_rm": 0,
+   "first_sensor": 0,
+   "speed_range": [
+    8.084159035567037,
+    24.744708967498372
+   ]
+  },
+  {
+   "fault": "Phase open (relay)",
+   "kinds": [
+    "phase_relay"
+   ],
+   "trials": 20,
+   "latency_median_ms": 3.6500000000000004,
+   "latency_max_ms": 8.85,
+   "latency_p95_ms": 8.8025,
+   "latency_n": 20,
+   "class_latency_median_ms": 12.600000000000001,
+   "class_latency_max_ms": 17.8,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 20,
+   "first_rm": 0,
+   "first_sensor": 0,
+   "speed_range": [
+    8.497774551290584,
+    24.24375215208482
+   ]
+  },
+  {
+   "fault": "Collision (slow)",
+   "kinds": [
+    "collision"
+   ],
+   "trials": 10,
+   "latency_median_ms": 1.075,
+   "latency_max_ms": 1.4,
+   "latency_p95_ms": 1.355,
+   "latency_n": 10,
+   "class_latency_median_ms": 41.075,
+   "class_latency_max_ms": 41.4,
+   "correct": 10,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 10,
+   "first_sensor": 0,
+   "speed_range": [
+    2.516954030956913,
+    7.995197702626399
+   ]
+  },
+  {
+   "fault": "Collision (fast)",
+   "kinds": [
+    "collision"
+   ],
+   "trials": 10,
+   "latency_median_ms": 0.8500000000000001,
+   "latency_max_ms": 1.0,
+   "latency_p95_ms": 0.9774999999999999,
+   "latency_n": 10,
+   "class_latency_median_ms": 40.85,
+   "class_latency_max_ms": 41.0,
+   "correct": 10,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 10,
+   "first_sensor": 0,
+   "speed_range": [
+    8.076447138649806,
+    11.861376098506272
+   ]
+  },
+  {
+   "fault": "Payload step",
+   "kinds": [
+    "payload"
+   ],
+   "trials": 20,
+   "latency_median_ms": 1.75,
+   "latency_max_ms": 2.4499999999999997,
+   "latency_p95_ms": 2.4499999999999997,
+   "latency_n": 20,
+   "class_latency_median_ms": 41.75,
+   "class_latency_max_ms": 42.45,
+   "correct": 20,
+   "missed": 0,
+   "first_rv": 0,
+   "first_rm": 20,
+   "first_sensor": 0,
+   "speed_range": [
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "confusion": {
+  "ENC": {
+   "ENC": 80
+  },
+  "PHASE": {
+   "PHASE": 40
+  },
+  "COLL": {
+   "COLL": 20
+  },
+  "LOAD": {
+   "LOAD": 20
+  }
+ },
+ "false_alarms": {
+  "hours": 1.0,
+  "alarms": 12,
+  "alarms_rv": 0,
+  "alarms_rm": 12,
+  "per_hour": 12.0
+ },
+ "roc": {
+  "rv": {
+   "positives": 20,
+   "negatives": 3116,
+   "auc": 1.0,
+   "tpr_at_1": 1.0,
+   "fpr_at_1": 0.0,
+   "max_negative_ratio": 0.366,
+   "min_positive_ratio": 1.237
+  },
+  "rm": {
+   "positives": 10,
+   "negatives": 3116,
+   "auc": 1.0,
+   "tpr_at_1": 1.0,
+   "fpr_at_1": 0.0006418485237483953,
+   "max_negative_ratio": 1.446,
+   "min_positive_ratio": 5.851
+  },
+  "window_ms": {
+   "rv": 20,
+   "rm": 60
+  },
+  "negative_window_s": 1.0
+ },
+ "fa_note": "All of them came from 2 of the 1000 motion segments, both fast sine moves whose peak acceleration (about \\SI{3000}{\\radian\\per\\second\\squared}) and current (\\SI{90}{\\percent} of the limit) went beyond anything in the calibration set (\\SI{2160}{\\radian\\per\\second\\squared}, \\SI{80}{\\percent}). With the \\SI{8}{\\percent} inertia error of the drive model, inertia alone then contributes about \\SI{0.03}{\\newton\\metre}, above the calibrated threshold of \\SI{0.023}{\\newton\\metre}. Calibration must therefore cover the robot's full acceleration range, or the threshold must grow with commanded acceleration, as $\\tau_v$ grows with current in \\cref{eq:thr_v}. Since the reflex is to go compliant, such a false alarm costs availability rather than contact safety."
+}

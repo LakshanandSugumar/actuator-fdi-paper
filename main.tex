@@ -1,8 +1,9 @@
 % =====================================================================
 %  Model-Based Fault Detection and Isolation for Robot Joint Actuators
-%  Draft v0.2  (simulation study complete; hardware section is a placeholder)
-%  Target: IEEE/ASME AIM (6 pages, IEEEtran conference). Also fits IECON,
-%  SAFEPROCESS (reformat to IFAC), or RA-L (expand the hardware section).
+%  ARSO 2027 version (double-blind, max 6 pages incl. references).
+%  Validation: simulation study + firmware-in-the-loop (FIL) campaign.
+%  No hardware data yet: do not add hardware claims until the campaign runs.
+%  Do NOT submit this work to another venue while it is under review at ARSO.
 %
 %  All simulation numbers come from sim/run_experiments.py
 %  (results in sim/results/results.json). Rerun it after changing
@@ -22,37 +23,28 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage[capitalise,nameinlink]{cleveref}
 
-% ---------- drafting helpers (delete before submission) ----------
-\newcommand{\TBD}[1]{\textcolor{red}{[TBD: #1]}}
-\newcommand{\NOTE}[1]{\textcolor{blue}{[Note: #1]}}
-\newcommand{\FIGPH}[2]{%
-  \fbox{\parbox[c][#1][c]{0.94\linewidth}{\centering\small\ttfamily #2}}}
+% ---------- firmware-in-the-loop numbers (generated: fil_macros.tex) ----------
+\input{fil_macros.tex}
 
 \begin{document}
 
-\title{Isolating Sensor Faults from Mechanical Events in Robot Joint Actuators
-Using Back-EMF and Momentum Residuals\\
-\thanks{\TBD{funding / acknowledgment}}}
+\title{Sensor Fault or Collision? Isolating Joint Actuator Faults So
+Robots Near People React Safely}
 
-\author{\IEEEauthorblockN{Lakshanand Sugumar}
-\IEEEauthorblockA{\textit{\TBD{School / Department}} \\
-\textit{Arizona State University}\\
-Tempe, AZ, USA \\
-\TBD{email}}
-\and
-\IEEEauthorblockN{\TBD{Faculty co-advisor}}
-\IEEEauthorblockA{\textit{\TBD{School / Department}} \\
-\textit{Arizona State University}\\
-Tempe, AZ, USA \\
-\TBD{email}}}
+\author{\IEEEauthorblockN{Anonymous Author(s)}
+\IEEEauthorblockA{Affiliation withheld for double-blind review}}
 
 \maketitle
 
 % =====================================================================
 \begin{abstract}
-A joint actuator that stops on every anomaly is safe but unusable, and one
-that ignores anomalies is dangerous; the right reaction depends on whether the
-fault is in the sensor or in the mechanics. We present a model-based fault
+Humanoid and service robots are moving into homes and workplaces, where a
+faulty joint is a hazard to the people around it. Safety standards prescribe
+safe states, but which one is safe depends on the fault: a collision with a
+person calls for compliance, while a failed position sensor makes any
+angle-based reaction, including compliance, unpredictable. A joint must
+therefore tell a sensor fault from a mechanical event before it reacts. We
+present a model-based fault
 detection and isolation (FDI) scheme for permanent-magnet synchronous motor
 (PMSM) joint actuators that separates the two classes using only signals the
 field-oriented control (FOC) loop already computes. A back-EMF voltage residual,
@@ -69,12 +61,15 @@ Monte Carlo fault trials, and one hour of normal motion, the scheme isolated
 \SI{3.5}{\milli\second}; collisions were detected in a median of
 \SI{2.3}{\milli\second} against \SI{7.0}{\milli\second} for a following-error
 check, which also raised false alarms in \SI{22}{\percent} of normal runs.
-\TBD{One sentence on hardware results.}
+The same logic, compiled from the actuator's embedded firmware and run in
+the loop with a simulated drive, isolated \FILCORRECT{} of \FILTRIALS{} injected
+faults, with \FILFASHORT{} in \FILHOURS{}~h of normal motion. Hardware
+validation is the next step.
 \end{abstract}
 
 \begin{IEEEkeywords}
 fault detection and isolation, PMSM, encoder fault, collision detection,
-momentum observer, robot joint actuator, humanoid robots
+momentum observer, robot safety, human-robot interaction, humanoid robots
 \end{IEEEkeywords}
 
 % =====================================================================
@@ -85,9 +80,13 @@ Legged and humanoid robots are built from compact, highly geared or
 quasi-direct-drive joint actuators that run FOC at tens of kilohertz
 \cite{wensing2017proprioceptive,katz2019minicheetah}. Each actuator is a single
 point of failure: if the knee of a humanoid stops producing torque, the robot
-falls. At the same time, these actuators interact physically with people and
-the environment, so contacts must be detected fast enough to bound the contact
-force \cite{haddadin2017collisions}.
+falls. As these robots leave the lab for homes, hospitals and shared
+workplaces, the same actuators also touch people, so contacts must be detected
+fast enough to bound the contact force \cite{haddadin2017collisions}.
+Standards for personal care and collaborative robots \cite{iso13482,isots15066}
+and for safe drives \cite{iec61800_5_2} define \emph{what} safe states exist
+(stop, torque off, limited force), but leave open \emph{how} a joint decides
+which one applies when something goes wrong.
 
 Most drives handle both problems with a small set of generic checks: hardware
 encoder error flags, over-current trips, and a following-error limit on
@@ -100,7 +99,9 @@ by a heavy payload, or by a wrong encoder angle that misaligns the current
 vector. These events call for opposite reactions. A collision calls for
 compliance, a payload change calls for compensating the load, and an encoder
 fault calls for leaving angle-dependent control, because any reaction that
-trusts the encoder will make things worse.
+trusts the encoder will make things worse. A robot that picks the wrong one can
+clamp a person's hand (treating a collision as a payload) or move
+unpredictably next to them (treating a sensor fault as a collision).
 
 This paper asks whether a joint actuator can tell a sensor fault from a
 mechanical event using only signals the FOC loop already has, without
@@ -126,9 +127,10 @@ encoder faults from external torque using only FOC signals
 voltage-pulse test, that isolates four fault classes and maps each to a
 reaction (\cref{sec:isolation}); (iii) a simulation study with model error,
 Monte Carlo fault injection, long normal runs, and ROC analysis against a
-following-error baseline (\cref{sec:sim}); and (iv) a hardware validation on
-\TBD{actuator name} with injected encoder faults, phase open circuits, and
-collisions at several speeds (\cref{sec:hw}).
+following-error baseline (\cref{sec:sim}); and (iv) a firmware-in-the-loop
+validation of the embedded implementation, in which the unchanged actuator
+firmware isolates injected encoder, phase, collision and payload events, put
+in context with results reported for deployed robots (\cref{sec:hw}).
 
 % =====================================================================
 \section{Related Work}
@@ -153,10 +155,17 @@ industrial drives \cite{akrad2011fault,bourogaoui2016speed}, often by comparing
 the encoder with a sensorless estimate based on back-EMF
 \cite{chen2003extended,matsui1996sensorless}. Open-phase faults and
 fault-tolerant topologies are reviewed in \cite{welchko2004fault}.
-\TBD{Add 3--5 recent (2022--2026) papers on actuator-level FDI and
-fault-tolerant control for legged or humanoid robots from IEEE Xplore, and
-position the gap: joint-level isolation of sensor versus mechanical faults
-using only FOC signals.}
+Recent work detects position-sensor faults within about \SI{20}{\milli\second}
+with a cubature Kalman filter, in simulation \cite{chen2025cubature}.
+\Cref{tab:lit} collects collision-detection results reported on physical
+robots. These works detect \emph{either} sensor faults \emph{or} collisions;
+none checks, at the joint, which of the two it is facing before reacting.
+
+\textbf{Safety standards.} ISO~13482 and ISO/TS~15066
+\cite{iso13482,isots15066} bound contact forces for robots near people, and
+IEC~61800-5-2 \cite{iec61800_5_2} specifies safe drive functions such as safe
+torque off. They assume faults are detected and classified; the present work
+supplies that classification for the joint actuator.
 
 % =====================================================================
 \section{System Model}
@@ -244,8 +253,10 @@ detection until motion starts (\cref{sec:sim}).
 Following \cite{deluca2003actuator}, define the momentum $\rho = J\dot q$ and
 the residual
 \begin{equation}
-  r_m(t) = K\!\left[\rho(t) - \!\int_0^t\!\big(\tau_m - \hat\tau_f(\dot q)
-   - \tau_g(q) + r_m\big)\,ds - \rho(0)\right], \label{eq:mo}
+  \begin{split}
+  r_m(t) = K\Big[&\rho(t) - \rho(0)\\
+   &- \int_0^t\big(\tau_m - \hat\tau_f(\dot q) - \tau_g(q) + r_m\big)\,ds\Big],
+  \end{split} \label{eq:mo}
 \end{equation}
 with gain $K>0$. Substituting \cref{eq:mech} gives
 $\dot r_m = K(\tau_\mathrm{ext} - r_m)$, so $r_m$ is a first-order
@@ -263,8 +274,8 @@ logic below waits briefly for $r_v$ before acting on a mechanical label.
 Both residuals run at the current-loop rate $f_s=\SI{20}{\kilo\hertz}$ and
 need roughly 30 multiply-accumulates per cycle on top of FOC (our estimate). Each alarm requires
 $n_d = 5$ consecutive samples (\SI{0.25}{\milli\second}) over threshold.
-\TBD{Report the measured CPU time added to the FOC interrupt on the target
-MCU.}
+Measuring the time this adds to the FOC interrupt on the target MCU is part
+of the planned hardware study.
 
 % =====================================================================
 \section{Fault Isolation and Reaction}
@@ -362,8 +373,7 @@ model whose parameters differ from the plant by uniform random errors of up to
 $\pm\SI{20}{\percent}$ on $R$, $\pm\SI{5}{\percent}$ on $\lambda_m$,
 $\pm\SI{10}{\percent}$ on $J$ and $L$, and $\pm\SI{30}{\percent}$ on both
 friction coefficients, drawn anew for every run. The parameters are
-representative values, not identified from our testbed.
-\NOTE{Replace with identified testbed parameters and rerun.}
+representative values, not identified from a specific actuator.
 
 \textbf{Thresholds} were calibrated once on 3 minutes of normal motion (sine,
 chirp to \SI{4.5}{\hertz}, and random minimum-jerk moves up to
@@ -526,71 +536,86 @@ sets how carefully $\lambda_m$, $R$, $J$, and friction must be identified on
 hardware.
 
 % =====================================================================
-\section{Experimental Validation}
+\section{Embedded Validation: Firmware in the Loop}
 \label{sec:hw}
-\NOTE{Everything in this section is a placeholder until the first hardware
-campaign. No numbers here are measured yet.}
 
-\subsection{Testbed}
-\TBD{Describe the actuator (motor, gearbox, driver board, MCU, encoder type
-and interface), the load/obstacle fixture, the torque sensor used as ground
-truth for contact torque, and logging (1~kHz logs plus high-rate capture
-around events).} \TBD{Photo of the testbed.}
+The simulation of \cref{sec:sim} tests the method; it does not test the code
+that will run on a robot. We therefore implemented the residuals, the pulse
+test and the reaction logic in the C firmware of a single-joint actuator
+testbed (FOC at \SI{20}{\kilo\hertz} on a microcontroller, commanded over CAN)
+and ran that firmware, unchanged, against a simulated drive. Hardware results
+are not yet available; this section reports firmware-in-the-loop (FIL) results
+only.
 
-\subsection{Fault injection protocol}
-\begin{itemize}
-  \item \textsc{Enc}: (a) physical encoder unplug, (b) magnet shift by
-  \TBD{deg}, (c) firmware-injected freeze and offset at random times.
-  \item \textsc{Phase}: open circuit of one phase through a relay.
-  \item \textsc{Coll}: impacts against a \TBD{stiff / padded} obstacle at
-  \TBD{3--5} speeds, \TBD{N} trials each.
-  \item \textsc{Load}: payload steps of \TBD{values}.
-  \item \emph{Normal operation}, for false alarms: sine, chirp, and random
-  point-to-point moves, \TBD{total hours}.
-\end{itemize}
-Each trial records the injection time (from a firmware flag or a sync line),
-the alarm time, and the assigned class.
+\subsection{Setup}
+The firmware's FOC, FDI and fault-injection sources are compiled for a host and
+called once per PWM period, exactly as from the interrupt on the target. The
+drive model integrates the motor at five substeps per period and includes
+\SI{0.1}{\volt} dead-time error, 12-bit ADC quantization and
+\SI{10}{\milli\ampere} current noise on a \SI{24}{\volt} bus. It represents a
+direct-drive gimbal motor (11 pole pairs, \SI{5.5}{\ohm},
+\SI{2.2}{\milli\henry}, $k_t=\SI{0.18}{\newton\metre\per\ampere}$, 14-bit
+encoder), and its parameters differ from the firmware's model by $+5$, $-5$,
+$-3$, $+8$ and $+10\,\%$ on $R$, $L$, $\lambda_m$, $J$ and friction. A host
+script drives the joint over the same CAN protocol used on hardware, injects
+faults, and reads back the firmware's latencies, which are counted in PWM ticks
+so that host timing does not enter. Thresholds were calibrated once on
+\SI{3}{\minute} of normal motion and then frozen, as in \cref{sec:sim}.
 
-\subsection{Metrics}
-Detection latency $t_\mathrm{alarm} - t_\mathrm{fault}$; isolation accuracy
-(confusion matrix over the four classes); false-alarm rate per hour of normal
-operation; peak contact torque for collisions; and ROC curves of true-positive
-rate versus false-positive rate as the thresholds are swept, computed exactly
-as in \cref{sec:sim}.
+Faults were injected at cruise speeds of \SIrange{8}{25}{\radian\per\second}:
+encoder freeze, magnet shift (an offset ramped in over \SI{2}{\milli\second}),
+encoder error flag and connector unplug; a phase opened through its driver
+enable pin or a series relay; collisions with an end stop at low and high
+speed; and payload steps. False alarms were counted over held-out sine, chirp,
+point-to-point and cruise motion with the detectors in log-only mode.
 
 \subsection{Results}
-\TBD{Fill in after the first hardware campaign.}
+\Cref{tab:hw} summarizes the campaign. \FILTEXT{}
 
 \begin{table}[t]
 \centering
-\caption{Hardware detection results \TBD{not yet measured}}
+\caption{Firmware-in-the-loop results (simulated drive, not hardware). Alarm
+latency in ms, median / max.}
 \label{tab:hw}
+\footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-Fault & Trials & Latency (median / max) & Correct class & Missed \\
+Fault & Trials & Alarm latency & Correct class & Missed \\
 \midrule
-Encoder unplug  & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-Magnet shift    & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-Injected freeze & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-Phase open      & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-Collision (slow)& \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-Collision (fast)& \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-Payload step    & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
-\midrule
-\multicolumn{5}{@{}l}{False alarms: \TBD{} over \TBD{} h of normal motion} \\
+\csname @@input\endcsname fil_table.tex
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\subsection{Context: results reported on physical robots}
+\Cref{tab:lit} lists collision-detection results that other groups measured on
+physical manipulators. The robots, sample rates and collision sets differ, so
+the table gives scale rather than a ranking. Detection latencies of a few to
+tens of milliseconds are typical, and the learned detectors trade misses
+against false alarms. None of these systems checks the position sensor before
+trusting its own collision signal, which is the case the proposed residual
+pair addresses.
+
+\begin{table}[t]
 \centering
-\FIGPH{36mm}{Hardware ROC: TPR vs.\ FPR for $r_v$ (encoder faults)\\
-and $r_m$ (collisions); operating point marked\\(same script as the
-simulated ROC: sim/figures/sim\_roc.pdf)}
-\caption{ROC curves on hardware data. \TBD{AUC values.}}
-\label{fig:roc}
-\end{figure}
+\caption{Collision detection reported on physical robots by other groups.}
+\label{tab:lit}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Work & Robot, method & Delay [ms] & Detected & False al. \\
+\midrule
+\cite{zhang2020disturbance} & 3-joint arm, MO & 64--96 & 50/50 & n/r \\
+\cite{ye2025momentumnet} & 6-DoF arm, MO + NN & 12.2 & 93.7\,\% & 2 \\
+\cite{czubenko2021simple} & 6-DoF cobot, LSTM & $\geq$42$^a$ & 327/390 & 52 \\
+This work (FIL) & 1 joint, $r_v$ + $r_m$ & \FILCOLLLAT{} & \FILCOLLDET{} & \FILFA{}$^b$ \\
+\bottomrule
+\end{tabular}\\[2pt]
+\footnotesize MO: momentum observer; n/r: not reported. $^a$one sample
+period of the \SI{24}{\hertz} logger. $^b$in \FILHOURS{}~h of normal motion.
+\end{table}
 
 % =====================================================================
 \section{Discussion and Limitations}
@@ -615,8 +640,16 @@ simulated ROC: sim/figures/sim\_roc.pdf)}
   \item \emph{Reaction to encoder faults.} This paper stops at isolation and
   a safe state (ASC). Keeping the joint alive through sensorless control after
   an \textsc{Enc} alarm is ongoing work.
-  \item \emph{Simulation fidelity.} The plant ignores cogging, magnetic
-  saturation, gearbox backlash, and compliance, which hardware will add.
+  \item \emph{No hardware yet.} Both studies use simulated plants. The FIL
+  campaign tests the embedded code, timing and CAN interface, but not cogging,
+  saturation, backlash, sensor wiring or real impacts. A hardware campaign with
+  the same scripts is planned; until then the numbers are an upper bound on
+  what hardware will show.
+  \item \emph{Safety claims.} The scheme selects a safe state; it is not a
+  certified safety function. Used on a robot near people it would sit below a
+  standards-compliant safe-torque-off channel \cite{iec61800_5_2}, not replace
+  it. For a humanoid, the joint-level choice also has whole-body consequences:
+  a compliant knee in stance must be coordinated with the balance controller.
 \end{itemize}
 
 % =====================================================================
@@ -629,9 +662,12 @@ without extra sensors. In simulation with up to \SI{30}{\percent} model error,
 the scheme isolated 299 of 300 injected faults, raised no false alarms in an
 hour of normal motion, detected encoder faults within \SI{0.51}{\milli\second},
 and detected collisions about three times faster than a following-error check.
-\TBD{Hardware summary sentence.} Future work extends the scheme to
-encoder-fault-tolerant control so that a humanoid joint can keep operating
-after a sensor fault.
+Running the unchanged embedded firmware in the loop, the logic isolated
+\FILCORRECT{} of \FILTRIALS{} injected faults, with \FILFASHORT{} in \FILHOURS{}~h of normal motion. For robots
+that work next to people, this lets each joint choose between compliance and a
+torque-free safe state for the right reason. Next steps are the hardware
+campaign and encoder-fault-tolerant control, so that a joint can keep working
+safely after a sensor fault.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
