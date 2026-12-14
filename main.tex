@@ -25,6 +25,8 @@
 
 % ---------- firmware-in-the-loop numbers (generated: fil_macros.tex) ----------
 \input{fil_macros.tex}
+% Name of the AI tool, for the disclosure required by IEEE policy.
+\newcommand{\AItool}{Claude, Anthropic}
 
 \begin{document}
 
@@ -84,17 +86,16 @@ falls. As these robots leave the lab for homes, hospitals and shared
 workplaces, the same actuators also touch people, so contacts must be detected
 fast enough to bound the contact force \cite{haddadin2017collisions}.
 Standards for personal care and collaborative robots \cite{iso13482,isots15066}
-and for safe drives \cite{iec61800_5_2} define \emph{what} safe states exist
-(stop, torque off, limited force), but leave open \emph{how} a joint decides
+and for safe drives \cite{iec61800_5_2} define which safe states exist
+(stop, torque off, limited force). They do not say how a joint should decide
 which one applies when something goes wrong.
 
 Most drives handle both problems with a small set of generic checks: hardware
 encoder error flags, over-current trips, and a following-error limit on
-$|q_\mathrm{ref}-\hat q|$. These checks have two weaknesses. First, they are
-slow or blind for an important class of faults: an encoder that
-\emph{freezes} or \emph{slips} (for example, a shifted magnet, a stuck SPI
-read, or a corrupted but CRC-valid frame) raises no flag at all. Second, they
-do not \emph{isolate}: a large following error can be caused by a collision,
+$|q_\mathrm{ref}-\hat q|$. These checks are slow or blind for an important
+class of faults, because an encoder that freezes or slips (a shifted magnet, a
+stuck SPI read, a corrupted but CRC-valid frame) raises no flag at all. They
+also do not isolate. A large following error can be caused by a collision,
 by a heavy payload, or by a wrong encoder angle that misaligns the current
 vector. These events call for opposite reactions. A collision calls for
 compliance, a payload change calls for compensating the load, and an encoder
@@ -103,54 +104,49 @@ trusts the encoder will make things worse. A robot that picks the wrong one can
 clamp a person's hand (treating a collision as a payload) or move
 unpredictably next to them (treating a sensor fault as a collision).
 
-This paper asks whether a joint actuator can tell a sensor fault from a
-mechanical event using only signals the FOC loop already has, without
-additional sensors. Our answer is a pair of residuals with complementary
-sensitivity:
-\begin{itemize}
-  \item a \emph{back-EMF voltage residual} $r_v$ that compares the commanded
-  $dq$ voltages with those predicted by the electrical model at the
-  encoder-reported speed and angle. Load torque changes the current, but the
-  model accounts for the current, so $r_v$ is insensitive to load; an encoder
-  error changes the predicted back-EMF, so $r_v$ is sensitive to encoder faults.
-  \item a \emph{generalized-momentum observer} $r_m$
-  \cite{deluca2003actuator,deluca2006collision} that estimates the external
-  joint torque. It responds to collisions and payload changes. It also reacts
-  to encoder faults, because it uses the encoder speed, so its output is
-  interpreted only while $r_v$ is quiet.
-\end{itemize}
+We ask whether a joint actuator can tell a sensor fault from a mechanical
+event using only signals its FOC loop already computes. The approach pairs two
+residuals with complementary sensitivity. The first is a back-EMF voltage
+residual $r_v$, which compares the commanded $dq$ voltages with the voltages
+the electrical model predicts at the encoder-reported speed and angle. A load
+torque changes the current, but the model includes the measured current, so
+$r_v$ does not respond to load; an encoder error changes the predicted
+back-EMF, so it does respond to encoder faults. The second is a
+generalized-momentum observer $r_m$ \cite{deluca2003actuator,deluca2006collision}
+that estimates the external joint torque. It responds to collisions and
+payload changes, but because it uses the encoder speed it also reacts to
+encoder faults, so we act on it only while $r_v$ is quiet.
 
-\textbf{Contributions.}
-(i) A structured residual design for PMSM joint actuators that decouples
-encoder faults from external torque using only FOC signals
-(\cref{sec:method}); (ii) a decision logic, including an angle-free
-voltage-pulse test, that isolates four fault classes and maps each to a
-reaction (\cref{sec:isolation}); (iii) a simulation study with model error,
-Monte Carlo fault injection, long normal runs, and ROC analysis against a
-following-error baseline (\cref{sec:sim}); and (iv) a firmware-in-the-loop
-validation of the embedded implementation, in which the unchanged actuator
-firmware isolates injected encoder, phase, collision and payload events, put
-in context with results reported for deployed robots (\cref{sec:hw}).
+The paper makes four contributions. \Cref{sec:method} derives the residual
+pair and shows why it separates encoder faults from external torque.
+\Cref{sec:isolation} gives a decision logic, with an angle-free voltage-pulse
+test, that isolates four fault classes and assigns each a reaction.
+\Cref{sec:sim} evaluates the scheme in simulation with model error, Monte
+Carlo fault injection, an hour of normal motion and ROC analysis against a
+following-error check. \Cref{sec:hw} runs the unchanged actuator firmware in
+the loop with a simulated drive and compares the result with collision
+detection reported on physical robots. All results in this paper come from
+simulated plants; no hardware data are claimed.
 
 % =====================================================================
 \section{Related Work}
 \label{sec:related}
 
-\textbf{Model-based FDI.} Residual generation with structured sensitivity is a
+Residual generation with structured sensitivity is a
 classical tool for isolation
 \cite{gertler1998fault,chen1999robust,isermann2006fault,blanke2016diagnosis}.
 Our contribution is not a new observer class but a residual pair whose
 structural decoupling follows from the physics of the PMSM and joint, chosen
 so that it fits in the existing FOC interrupt.
 
-\textbf{Collision detection in robots.} The generalized-momentum observer of
-De~Luca \emph{et al.} \cite{deluca2003actuator,deluca2006collision} is the
+For collision detection, the generalized-momentum observer of
+De~Luca et~al. \cite{deluca2003actuator,deluca2006collision} is the
 standard sensorless approach for manipulators and is surveyed in
 \cite{haddadin2017collisions}. These works assume healthy joint position
 sensing; we add a residual that certifies this assumption at run time.
 
-\textbf{Position sensor faults in PMSM drives.} Sensor fault detection and
-tolerant control for electric drives has been studied mostly for traction and
+Position-sensor fault detection and tolerant control for electric drives
+has been studied mostly for traction and
 industrial drives \cite{akrad2011fault,bourogaoui2016speed}, often by comparing
 the encoder with a sensorless estimate based on back-EMF
 \cite{chen2003extended,matsui1996sensorless}. Open-phase faults and
@@ -158,10 +154,10 @@ fault-tolerant topologies are reviewed in \cite{welchko2004fault}.
 Recent work detects position-sensor faults within about \SI{20}{\milli\second}
 with a cubature Kalman filter, in simulation \cite{chen2025cubature}.
 \Cref{tab:lit} collects collision-detection results reported on physical
-robots. These works detect \emph{either} sensor faults \emph{or} collisions;
-none checks, at the joint, which of the two it is facing before reacting.
+robots. These works detect either sensor faults or collisions; none of them
+checks, at the joint, which of the two it is facing before reacting.
 
-\textbf{Safety standards.} ISO~13482 and ISO/TS~15066
+On the standards side, ISO~13482 and ISO/TS~15066
 \cite{iso13482,isots15066} bound contact forces for robots near people, and
 IEC~61800-5-2 \cite{iec61800_5_2} specifies safe drive functions such as safe
 torque off. They assume faults are detected and classified; the present work
@@ -222,17 +218,14 @@ back-EMF in the frame defined by $\hat\theta_e$, gives
   \begin{bmatrix} -\omega_e \sin\delta \\ \omega_e\cos\delta - \hat\omega_e \end{bmatrix}.
   \label{eq:rv}
 \end{equation}
-Two properties follow directly from \cref{eq:rv}:
-\begin{enumerate}
-  \item \emph{Load insensitivity.} $\tau_\mathrm{ext}$ enters only through
-  $i_{dq}$, which is measured and compensated in $\hat v_{dq}$. Hence
-  $r_v \approx 0$ for any load when $\delta = 0$ and
-  $\hat\omega_e = \omega_e$.
-  \item \emph{Encoder sensitivity.} An angle offset ($\delta\ne0$) gives
-  $\|r_v\|\approx 2\lambda_m|\omega_e\sin(\delta/2)|$, and a frozen encoder
-  ($\hat\omega_e \to 0$, $\delta$ growing) gives
-  $\|r_v\|\approx\lambda_m|\omega_e|$.
-\end{enumerate}
+The external torque $\tau_\mathrm{ext}$ enters \cref{eq:rv} only through
+$i_{dq}$, which is measured and compensated in $\hat v_{dq}$, so
+$r_v \approx 0$ under any load as long as $\delta = 0$ and
+$\hat\omega_e = \omega_e$. An encoder fault breaks exactly these two
+conditions. An angle offset ($\delta\ne0$) gives
+$\|r_v\|\approx 2\lambda_m|\omega_e\sin(\delta/2)|$, and a frozen encoder
+($\hat\omega_e \to 0$, $\delta$ growing) gives
+$\|r_v\|\approx\lambda_m|\omega_e|$.
 To avoid differentiating noisy currents, $r_v$ is computed after a first-order
 low-pass filter $F(s)=a/(s+a)$ applied to both $v^*$ and the model, with the
 $L\,\dot i$ term computed as $L\,a\,(i - F i)$. Unmodeled terms, mainly
@@ -266,7 +259,7 @@ raised when $|r_m| > \tau_m^\mathrm{thr}$.
 
 The observer uses $\dot q$ from the encoder, so an encoder fault corrupts
 $r_m$: a freeze makes $\rho$ drop to zero and $r_m$ shows a spurious torque.
-In simulation $r_m$ often alarms \emph{before} $r_v$ on an encoder freeze
+In simulation $r_m$ often alarms before $r_v$ on an encoder freeze
 (\cref{fig:sim_enc}). This is why $r_m$ alone cannot isolate, and why the
 logic below waits briefly for $r_v$ before acting on a mechanical label.
 
@@ -304,7 +297,7 @@ Class & $r_v$ & $r_m$ & pulse test & Reaction \\
 
 The logic is evaluated every cycle:
 \begin{enumerate}
-  \item \emph{$r_v$ alarm.} The encoder or the electrical path is suspect, so
+  \item If $r_v$ alarms, the encoder or the electrical path is suspect, so
   $r_m$ is disregarded and the inverter enters active short circuit (ASC), a
   standard safe state for PMSM drives that needs no rotor angle. After
   \SI{2}{\milli\second} of settling, three \SI{0.1}{\milli\second},
@@ -312,7 +305,7 @@ The logic is evaluated every cycle:
   axes in the stationary frame, again without the rotor angle. If one phase's
   current response is below \SI{30}{\percent} of the median response, the
   class is \textsc{Phase}; otherwise it is \textsc{Enc}.
-  \item \emph{$r_m$ alarm, $r_v$ quiet.} The event is treated as a possible
+  \item If $r_m$ alarms while $r_v$ is quiet, the event is treated as a possible
   collision at once: the torque command is set to zero (compliant). If $r_v$
   alarms within the next \SI{40}{\milli\second}, step 1 takes over. After
   $T_\mathrm{coll}=\SI{40}{\milli\second}$ the class is \textsc{Load} if
@@ -375,7 +368,7 @@ $\pm\SI{10}{\percent}$ on $J$ and $L$, and $\pm\SI{30}{\percent}$ on both
 friction coefficients, drawn anew for every run. The parameters are
 representative values, not identified from a specific actuator.
 
-\textbf{Thresholds} were calibrated once on 3 minutes of normal motion (sine,
+Thresholds were calibrated once on 3 minutes of normal motion (sine,
 chirp to \SI{4.5}{\hertz}, and random minimum-jerk moves up to
 \SI{6}{\radian\per\second}) and then frozen: $c_0=\SI{0.23}{\volt}$,
 $c_1=\SI{4.5e-4}{\volt\second\per\radian}$, $c_2=\SI{0.09}{\volt\per\ampere}$,
@@ -519,16 +512,16 @@ following-error check, calibrated the same way, alarmed in
 \SI{22}{\percent} of the normal runs; its latency figures are therefore
 optimistic.
 
-\textbf{ROC.} Sweeping a common multiplier on each threshold, with positives
+We also swept a common multiplier on each threshold, with positives
 counted as detection within \SI{20}{\milli\second} and negatives as 1-second
-windows of normal motion, gives an area under the curve of 0.9999 for $r_v$
+windows of normal motion. The resulting ROC curves give an area under the curve of 0.9999 for $r_v$
 on encoder faults (0.998 for the following error) and 0.9999 for $r_m$ on
 collisions (0.9996). At the calibrated operating point $r_v$ and $r_m$ reach
 \SI{100}{\percent} true positives with no false positives, whereas the
 following-error check reaches \SI{94}{\percent} on encoder faults at a
 \SI{1.2}{\percent} false-positive rate.
 
-\textbf{Robustness.} Scaling all model-error bounds by 1.5 caused no false
+To test robustness, we scaled all model-error bounds by 1.5, which caused no false
 alarms in 30 runs; scaling by 2 caused $r_m$ false alarms in 3 of 30 runs, and
 by 3 caused $r_v$ false alarms in 3 and $r_m$ in 5 of 30 runs. The thresholds
 therefore hold up to about 1.5 times the assumed parameter uncertainty, which
@@ -620,37 +613,37 @@ period of the \SI{24}{\hertz} logger. $^b$in \FILHOURS{}~h of normal motion.
 % =====================================================================
 \section{Discussion and Limitations}
 \label{sec:discussion}
-\begin{itemize}
-  \item \emph{Low speed.} The encoder-fault signature scales with speed, so a
-  frozen encoder is invisible to $r_v$ below about
-  \SI{0.5}{\radian\per\second} at the joint for these parameters. High-frequency
-  injection could cover standstill at the cost of noise and losses.
-  \item \emph{Model error.} Dead-time distortion, $\lambda_m$ error, and
-  thermal drift of $R$ set $\tau_v$; the thresholds tolerated about 1.5 times
-  the assumed error bounds. Online $R$ estimation would lower $c_2$.
-  \item \emph{Collision reaction.} The impact peak is set by the reflected
-  inertia, so detection speed mainly prevents clamping rather than the first
-  impact peak. The reflex also releases a payload for
-  $T_\mathrm{coll}$ before it is recognized as \textsc{Load}; for a leg in
-  stance this would need a gentler first reaction (e.g.\ admittance) instead of
-  zero torque.
-  \item \emph{Friction.} Friction model error appears directly in $r_m$ and
-  sets the smallest detectable contact torque; a learned friction and cogging
-  model would tighten this threshold.
-  \item \emph{Reaction to encoder faults.} This paper stops at isolation and
-  a safe state (ASC). Keeping the joint alive through sensorless control after
-  an \textsc{Enc} alarm is ongoing work.
-  \item \emph{No hardware yet.} Both studies use simulated plants. The FIL
-  campaign tests the embedded code, timing and CAN interface, but not cogging,
-  saturation, backlash, sensor wiring or real impacts. A hardware campaign with
-  the same scripts is planned; until then the numbers are an upper bound on
-  what hardware will show.
-  \item \emph{Safety claims.} The scheme selects a safe state; it is not a
-  certified safety function. Used on a robot near people it would sit below a
-  standards-compliant safe-torque-off channel \cite{iec61800_5_2}, not replace
-  it. For a humanoid, the joint-level choice also has whole-body consequences:
-  a compliant knee in stance must be coordinated with the balance controller.
-\end{itemize}
+The main limitation is that every result here comes from a simulated
+plant. The FIL campaign exercises the embedded code, its timing and the CAN
+interface, but not cogging, saturation, backlash, sensor wiring or real
+impacts. A hardware campaign with the same scripts is planned, and until it
+runs the reported numbers should be read as an upper bound on hardware
+performance.
+
+The encoder-fault signature scales with speed, so for these parameters a
+frozen encoder is invisible to $r_v$ below about \SI{0.5}{\radian\per\second}
+at the joint. High-frequency injection could cover standstill, at the cost of
+noise and losses. Model error sets both thresholds. Dead-time distortion,
+$\lambda_m$ error and thermal drift of $R$ determine $\tau_v$, and the
+thresholds tolerated about 1.5 times the assumed error bounds; online
+estimation of $R$ would allow a smaller $c_2$. Friction model error appears
+directly in $r_m$ and sets the smallest detectable contact torque, which a
+learned friction and cogging model could reduce.
+
+The collision reaction has two caveats. The impact peak is set by the
+reflected inertia, so faster detection mainly prevents clamping rather than
+lowering the first peak. The reflex also releases a payload for
+$T_\mathrm{coll}$ before recognizing it as \textsc{Load}; a leg in stance
+would need a gentler first reaction, such as admittance control, instead of
+zero torque. For encoder faults the paper stops at isolation and a safe state
+(ASC). Keeping the joint working through sensorless control after an
+\textsc{Enc} alarm is ongoing work.
+
+Finally, the scheme selects a safe state but is not a certified safety
+function. On a robot near people it would sit below a standards-compliant
+safe-torque-off channel \cite{iec61800_5_2}, not replace it. On a humanoid the
+joint-level choice also has whole-body consequences, since a compliant knee in
+stance has to be coordinated with the balance controller.
 
 % =====================================================================
 \section{Conclusion}
@@ -668,6 +661,13 @@ that work next to people, this lets each joint choose between compliance and a
 torque-free safe state for the right reason. Next steps are the hardware
 campaign and encoder-fault-tolerant control, so that a joint can keep working
 safely after a sensor fault.
+
+\section*{Acknowledgment}
+Generative AI disclosure: an AI assistant (\AItool{}) was used to help draft
+and edit the text of all sections, to write the simulation, firmware-in-the-loop
+harness, analysis and plotting code, and to search for and check references.
+The author(s) defined the study, reviewed and verified the code, the results
+and the text, and take full responsibility for the content of this paper.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
